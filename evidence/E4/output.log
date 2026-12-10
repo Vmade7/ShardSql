@@ -1,0 +1,10 @@
+strategy=local transfer=12000 sql=SELECT c.city, SUM(o.amount) AS total FROM customers c JOIN orders o ON c.custom
+strategy=broadcast transfer=31500 sql=SELECT p.category, COUNT(*) AS n FROM order_items oi JOIN products p ON oi.produ
+strategy=repartition transfer=72000 sql=SELECT o.status, COUNT(*) AS n FROM order_items oi JOIN orders o ON oi.order_id=
+model-level flip (order_items 30k, N=3):
+  small_rows=    10 -> broadcast    est_transfer=330
+  small_rows=   100 -> broadcast    est_transfer=3300
+  small_rows=  1000 -> broadcast    est_transfer=33000
+  small_rows=  5000 -> broadcast    est_transfer=45000
+  small_rows= 10000 -> repartition  est_transfer=70000
+  small_rows= 20000 -> repartition  est_transfer=80000

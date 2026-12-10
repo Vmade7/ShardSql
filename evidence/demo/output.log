@@ -1,0 +1,74 @@
+ShardSQL demo — direction 2 (sharding + cross-shard query)
+scale: Scale(customers=500, orders=3000, order_items=6000, products=200, events=1000)
+
+=== [1/7] cluster up ===
+cluster: {'n_active': 3, 'n_total': 5, 'strategy': 'hash', 'epoch': 1, 'ports': {0: 7101, 1: 7102, 2: 7103, 3: 7104, 4: 7105}, 'down': []}
+row counts: customers=500, orders=3000, order_items=6000, products=200, events=1000
+shard row counts: {0: {'customers': 172, 'orders': 1035, 'order_items': 2070, 'products': 71, 'events': 341}, 1: {'customers': 161, 'orders': 981, 'order_items': 1933, 'products': 75, 'events': 316}, 2: {'customers': 167, 'orders': 984, 'order_items': 1997, 'products': 54, 'events': 343}}
+
+=== [2/7] single-table scan + partial aggregation ===
+SQL: SELECT order_id, amount FROM orders WHERE status = 'paid' ORDER BY order_id LIMIT 5
+  Scan(orders AS orders) preds=1
+  Result rows=5 transfer_rows=0 elapsed=20.2ms
+  metrics: {'strategy': 'scan', 'scan_rows': 1470, 'transfer_rows': 0, 'result_rows': 5, 'elapsed_ms': 20.219}
+  rows[:3]: [{'order_id': 'o00000002', 'amount': 867.94}, {'order_id': 'o00000003', 'amount': 872.29}, {'order_id': 'o00000007', 'amount': 11.0}]
+SQL: SELECT status, COUNT(*) AS n, SUM(amount) AS s FROM orders GROUP BY status ORDER BY status
+  PartialAggregate(orders AS orders)
+  Result rows=3 transfer_rows=0 elapsed=15.1ms
+  metrics: {'strategy': 'partial_aggregate', 'scan_rows': 3000, 'transfer_rows': 0, 'result_rows': 3, 'elapsed_ms': 15.058}
+  rows[:3]: [{'status': 'cancelled', 'n': 592, 's': 301456.7}, {'status': 'paid', 'n': 1470, 's': 749624.36}, {'status': 'pending', 'n': 938, 's': 472725.11}]
+
+=== [3/7] three JOIN strategies ===
+SQL: SELECT c.city, SUM(o.amount) AS total FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'paid' GROUP BY c.city ORDER BY c.city LIMIT 5
+  Join(c.customer_id = o.customer_id) strategy=local est_transfer=1500
+    strategy=local
+    est_left=500 est_right=1500 est_result=1500 est_transfer=1500
+    co-partitioned on the join key
+  FinalAggregate
+  Result rows=5 transfer_rows=1470 elapsed=19.4ms
+  metrics: {'strategy': 'local', 'scan_rows': 0, 'transfer_rows': 1470, 'result_rows': 5, 'elapsed_ms': 19.424}
+  rows[:3]: [{'city': 'Beijing', 'total': 77314.8}, {'city': 'Chengdu', 'total': 67945.38}, {'city': 'Chongqing', 'total': 91897.88}]
+SQL: SELECT p.category, COUNT(*) AS n FROM order_items oi JOIN products p ON oi.product_id = p.product_id GROUP BY p.category ORDER BY p.category
+  Join(oi.product_id = p.product_id) strategy=broadcast est_transfer=6600
+    strategy=broadcast
+    est_left=6000 est_right=200 est_result=6000 est_transfer=6600
+    broadcast right side
+  FinalAggregate
+  Result rows=8 transfer_rows=6600 elapsed=50.7ms
+  metrics: {'strategy': 'broadcast', 'scan_rows': 200, 'transfer_rows': 6600, 'result_rows': 8, 'elapsed_ms': 50.703}
+  rows[:3]: [{'category': 'beauty', 'n': 778}, {'category': 'books', 'n': 782}, {'category': 'electronics', 'n': 915}]
+SQL: SELECT o.status, COUNT(*) AS n FROM order_items oi JOIN orders o ON oi.order_id = o.order_id GROUP BY o.status ORDER BY o.status
+  Join(oi.order_id = o.order_id) strategy=repartition est_transfer=15000
+    strategy=repartition
+    est_left=6000 est_right=3000 est_result=6000 est_transfer=15000
+    shuffle both sides
+  FinalAggregate
+  Result rows=3 transfer_rows=15000 elapsed=119.5ms
+  metrics: {'strategy': 'repartition', 'scan_rows': 9000, 'transfer_rows': 15000, 'result_rows': 3, 'elapsed_ms': 119.522}
+  rows[:3]: [{'status': 'cancelled', 'n': 1191}, {'status': 'paid', 'n': 2954}, {'status': 'pending', 'n': 1855}]
+
+=== [4/7] SQLite parity (20 queries) ===
+parity: 20/20  order: 3/3
+
+=== [5/7] resharding ratios ===
+hash mod 3->4: moved=2286/3000 ratio=0.762
+consistent 3->4: moved=782/3000 ratio=0.261
+
+=== [6/7] online migration N=3->4 ===
+copy: moved=8100 checksums={'customers': 'OK', 'orders': 'OK', 'order_items': 'OK', 'products': 'OK', 'events': 'OK'} cleanup_rows=8100
+queries during migration: during=100, attempts=100, errors=0
+SQL: SELECT COUNT(*) FROM orders
+  PartialAggregate(orders AS orders)
+  Result rows=1 transfer_rows=0 elapsed=10.7ms
+  metrics: {'strategy': 'partial_aggregate', 'scan_rows': 3000, 'transfer_rows': 0, 'result_rows': 1, 'elapsed_ms': 10.723}
+  rows[:3]: [{'COUNT(*)': 3000}]
+
+=== [7/7] fault: kill one shard ===
+query failed as expected: ShardUnavailable: SHARD_UNAVAILABLE: shard is down
+SQL: SELECT COUNT(*) FROM orders
+  PartialAggregate(orders AS orders)
+  Result rows=1 transfer_rows=0 elapsed=11.0ms
+  metrics: {'strategy': 'partial_aggregate', 'scan_rows': 3000, 'transfer_rows': 0, 'result_rows': 1, 'elapsed_ms': 10.997}
+  rows[:3]: [{'COUNT(*)': 3000}]
+
+DEMO: PASS

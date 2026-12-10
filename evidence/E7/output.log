@@ -1,0 +1,3 @@
+E7: partition -> SHARD_UNAVAILABLE
+E7: stale epoch -> STALE_ROUTE
+E7: partition cleared, count= [{'COUNT(*)': 12000}]

@@ -1,0 +1,2 @@
+E5: query failed as expected: SHARD_UNAVAILABLE: shard is down
+E5: restart OK, count= [{'COUNT(*)': 12000}]

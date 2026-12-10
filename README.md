@@ -259,5 +259,4 @@ python -m pytest tests/ -q
 
 ## 11. AI 使用
 
-见 `AI_USAGE.md`。核心协议/状态机、实验设计、结论必须由组员自己理解并能当场修改；
-答辩前请把 `src/engine.py`、`src/migrate.py`、`src/shard.py` 的关键函数逐段过一遍。
+见 `AI_USAGE.md`。

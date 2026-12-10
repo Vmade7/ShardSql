@@ -67,6 +67,26 @@ class Route:
             ring=[(int(p), int(s)) for p, s in d.get("ring", [])],
         )
 
+def write_metadata(route: "Route", path: str, migration: dict[str, Any] | None = None) -> None:
+    """Write a diagnostic metadata snapshot atomically.
+
+    The live route is rebuilt from config/data at startup; this file is for
+    inspection/evidence, not for recovery.
+    """
+    payload = {
+        "schema": SCHEMA,
+        "shard_keys": SHARD_KEYS,
+        "route": route.to_dict(),
+        "epoch": route.epoch,
+        "migration": migration or {},
+    }
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
 def build_route(strategy: str, n: int, keys_by_table: dict[str, list[Any]] | None = None,
                 epoch: int = 0) -> Route:
     route = Route(strategy=strategy, n=n, epoch=epoch)

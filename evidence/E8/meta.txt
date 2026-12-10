@@ -1,0 +1,6 @@
+timestamp=2026-12-11 00:53:09
+python=3.14.2
+platform=macOS-26.5.1-arm64-arm-64bit-Mach-O
+cwd=/Users/vv/Downloads/CZU/course project/DDB/shardsql
+seed=20261026
+command=run.py --exp E8

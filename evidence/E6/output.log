@@ -1,0 +1,2 @@
+E6: interrupted at moved=25302
+E6: resumed, moved=43535 checks={'customers': 'OK', 'orders': 'OK', 'order_items': 'OK', 'products': 'OK', 'events': 'OK'}

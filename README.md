@@ -178,7 +178,7 @@ SELECT <items> FROM <table> [alias]
 `src/migrate.py` 的状态机：
 
 ```text
-STEADY -> DUAL_WRITE -> COPY -> CATCH_UP -> CUTOVER -> CLEANUP -> STEADY
+STEADY -> DUAL_WRITE -> COPY -> VERIFY -> CUTOVER -> CLEANUP -> STEADY
                               ^                |
                               +---- PAUSED <---+ (resume)
 ```

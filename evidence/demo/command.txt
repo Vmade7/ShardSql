@@ -1,1 +1,1 @@
-run.py --demo --fast
+run.py --demo

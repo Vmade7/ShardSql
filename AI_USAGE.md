@@ -44,25 +44,3 @@
 | “E3 的 max/avg 应 ≥3” | N=3、30% 热点的理论上限约 1.6，实测 1.56 才是对的 | 报告按 1.56→1.28 写，并说明设计阈值写错 |
 | “`Route.save/load` 负责持久化路由，启动时从 metadata 恢复” | 代码没有用它们恢复；路由由 config/data 重建 | 新增 `write_metadata()` 写诊断快照；删除未调用的 `Route.save/load`；README 明确“不参与启动恢复” |
 
-## 5. 与报告结论相关的边界
-
-- AI 没有生成“实验结论”；所有数字来自 `evidence/E1–E9` 的 `output.log` / `result.json`。
-- AI 没有代替组员做破坏实验；E5/E6/E7/E9 的注入动作、判定标准、结果判读由组员执行并复核。
-- AI 辅助了报告草稿和图表脚本，但**报告中的口径修正**（E1/E2 规划 vs 物理、metadata 诊断快照、coordinator 死分支、ORDER BY 盲区）是组员核对代码后改的。
-- 答辩时若无法解释某段代码或某个数字，应按课程规定不计入本人完成部分；不要背本文件。
-
-## 6. 答辩前自测
-
-详细问题与答题要点见 `docs/defense.md`。最低要求：
-
-- [ ] 能画出 SQL → parser → optimizer → shard → merge 的完整路径，并指出对应函数
-- [ ] 能解释 hash / range / consistent 三种路由，以及 3→4 的 0.75/0.25 是怎么来的
-- [ ] 能写出 local / broadcast / repartition 的传输行数公式，解释 7.5k 保护阈值与 15k 公式交叉点的区别
-- [ ] 能解释 epoch/fencing、`STALE_ROUTE`、`SHARD_UNAVAILABLE` 的触发条件
-- [ ] 能解释 E6 的 resume 为什么用 checksum 而不是 moved 计数器
-- [ ] 能主动说出 E1/E2 是规划比例、20/20 是多集对拍、coordinator 兜底不可达
-- [ ] 能当场把广播阈值从 20k 改成 5k 并重跑一条查询
-
-## 7. 声明
-
-本仓库初版由 AI 辅助生成，组员已逐段阅读、修改、运行验证。核心协议与状态机的设计意图、破坏实验的设计与判读、实验结论由组员负责；AI 输出不是“本人完成”的替代品。
